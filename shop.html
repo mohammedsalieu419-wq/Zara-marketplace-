@@ -74,7 +74,9 @@
         .find(function (option) {
           return option.value.trim().toLowerCase() === requestedCategory;
         });
-      if (categoryOption) document.getElementById('categoryFilter').value = categoryOption.value;
+      document.getElementById('categoryFilter').value = categoryOption
+        ? categoryOption.value
+        : '__missing_category__';
     }
     render();
   }

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="vendor-apply.html">Become a Vendor</a>
+      <a href="cart.html">Cart (<span id="cartCount">0</span>)</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <section class="cart-page">
+    <h1>Your Cart</h1>
+    <p id="emptyMsg" style="display:none;" role="status">Your cart is empty. <a href="shop.html">Continue shopping</a></p>
+
+    <div id="cartBox" style="display:none;">
+      <div id="items"></div>
+      <div class="cart-total">
+        <h2>Total: <span id="total">GH₵ 0.00</span></h2>
+        <a class="btn btn-navy" href="checkout.html">Proceed to Checkout</a>
+        <a href="shop.html">&larr; Continue shopping</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script>
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem('zaraCart')) || []; }
+    catch (e) { return []; }
+  }
+  function saveCart(cart) {
+    try { localStorage.setItem('zaraCart', JSON.stringify(cart)); } catch (e) {}
+  }
+
+  function render() {
+    var cart = getCart();
+    var items = document.getElementById('items');
+    items.innerHTML = '';
+
+    var count = 0;
+    cart.forEach(function (i) { count += i.qty; });
+    document.getElementById('cartCount').textContent = count;
+
+    if (!cart.length) {
+      document.getElementById('emptyMsg').style.display = 'block';
+      document.getElementById('cartBox').style.display = 'none';
+      return;
+    }
+    document.getElementById('emptyMsg').style.display = 'none';
+    document.getElementById('cartBox').style.display = 'block';
+
+    var total = 0;
+
+    cart.forEach(function (item, index) {
+      total += item.price * item.qty;
+
+      var row = document.createElement('div');
+      row.className = 'cart-row';
+
+      var img = document.createElement('div');
+      img.className = 'cart-img';
+      if (item.image && /^https?:\/\//i.test(item.image)) {
+        var pic = document.createElement('img');
+        pic.src = item.image;
+        pic.alt = item.name;
+        pic.loading = 'lazy';
+        img.appendChild(pic);
+      } else {
+        img.classList.add('img-empty');
+        img.textContent = 'ZARA';
+      }
+      row.appendChild(img);
+
+      var info = document.createElement('div');
+      info.className = 'cart-info';
+      var name = document.createElement('h3');
+      name.textContent = item.name;
+      info.appendChild(name);
+      if (item.store) {
+        var store = document.createElement('small');
+        store.textContent = 'by ' + item.store;
+        info.appendChild(store);
+      }
+      var price = document.createElement('p');
+      price.textContent = 'GH₵ ' + item.price.toFixed(2);
+      info.appendChild(price);
+      row.appendChild(info);
+
+      var qtyBox = document.createElement('div');
+      qtyBox.className = 'qty-box';
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.textContent = '-';
+      minus.setAttribute('aria-label', 'Decrease quantity of ' + item.name);
+      minus.onclick = function () { changeQty(index, -1); };
+      var qty = document.createElement('span');
+      qty.textContent = item.qty;
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.textContent = '+';
+      plus.setAttribute('aria-label', 'Increase quantity of ' + item.name);
+      plus.onclick = function () { changeQty(index, 1); };
+      qtyBox.appendChild(minus);
+      qtyBox.appendChild(qty);
+      qtyBox.appendChild(plus);
+      row.appendChild(qtyBox);
+
+      var sub = document.createElement('div');
+      sub.className = 'cart-sub';
+      sub.textContent = 'GH₵ ' + (item.price * item.qty).toFixed(2);
+      row.appendChild(sub);
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn-reject';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', 'Remove ' + item.name + ' from cart');
+      rm.onclick = function () { removeItem(index); };
+      row.appendChild(rm);
+
+      items.appendChild(row);
+    });
+
+    document.getElementById('total').textContent = 'GH₵ ' + total.toFixed(2);
+  }
+
+  function changeQty(index, delta) {
+    var cart = getCart();
+    if (!cart[index]) return;
+    cart[index].qty = Math.max(1, Number(cart[index].qty) || 1) + delta;
+    if (cart[index].qty < 1) cart.splice(index, 1);
+    saveCart(cart);
+    render();
+  }
+
+  function removeItem(index) {
+    var cart = getCart();
+    cart.splice(index, 1);
+    saveCart(cart);
+    render();
+  }
+
+  render();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

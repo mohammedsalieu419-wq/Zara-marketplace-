@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav><a href="shop.html">Shop</a><a href="cart.html">Cart</a><a href="login.html">Account</a></nav>
+  </header>
+  <main class="form-page order-confirmation">
+    <div class="form-box">
+      <h1>Thank you for your order</h1>
+      <p>Your payment was received and your order has been recorded.</p>
+      <p class="order-reference">Payment reference: <strong id="reference">—</strong></p>
+      <a class="btn btn-navy" href="shop.html">Continue shopping</a>
+      <hr class="order-divider">
+      <h2>Your order history</h2>
+      <p id="ordersMessage" role="status" aria-live="polite">Checking your account...</p>
+      <div id="orderList"></div>
+    </div>
+  </main>
+  <footer><p>&copy; 2026 ZARA. All rights reserved.</p></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var queryReference = new URLSearchParams(location.search).get('reference');
+  document.getElementById('reference').textContent = queryReference || 'Not available';
+
+  function money(value) { return 'GH' + String.fromCharCode(8373) + ' ' + Number(value).toFixed(2); }
+  function renderOrders(orders) {
+    var list = document.getElementById('orderList');
+    list.innerHTML = '';
+    orders.forEach(function (order) {
+      var card = document.createElement('article');
+      card.className = 'order-card';
+      var heading = document.createElement('div');
+      heading.className = 'order-card-head';
+      var title = document.createElement('h3');
+      title.textContent = 'Order ' + order.payment_reference;
+      var badge = document.createElement('span');
+      badge.className = 'order-status order-status-' + order.status;
+      badge.textContent = order.status;
+      heading.appendChild(title);
+      heading.appendChild(badge);
+      card.appendChild(heading);
+
+      var date = document.createElement('p');
+      date.className = 'order-meta';
+      date.textContent = new Date(order.created_at).toLocaleString() + ' · ' + money(order.amount);
+      card.appendChild(date);
+
+      var items = document.createElement('p');
+      items.textContent = (order.items || []).map(function (item) {
+        return item.name + ' × ' + (Number(item.qty) || 1);
+      }).join(', ') || 'Order items unavailable';
+      card.appendChild(items);
+      list.appendChild(card);
+    });
+  }
+
+  async function loadOrders() {
+    var message = document.getElementById('ordersMessage');
+    var session = await db.auth.getSession();
+    if (!session.data.session) {
+      message.textContent = 'Sign in to view your order history.';
+      var link = document.createElement('a');
+      link.href = 'login.html?next=orders.html';
+      link.className = 'btn btn-outline-navy';
+      link.textContent = 'Sign in to view orders';
+      message.appendChild(document.createElement('br'));
+      message.appendChild(link);
+      return;
+    }
+
+    var result = await db.from('orders').select('payment_reference, amount, status, items, created_at')
+      .order('created_at', { ascending: false });
+    if (result.error) {
+      message.textContent = 'Could not load orders: ' + result.error.message;
+      return;
+    }
+    message.textContent = result.data.length ? 'Your recent orders' : 'No orders yet.';
+    renderOrders(result.data);
+  }
+
+  loadOrders();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="vendor-apply.html">Become a Vendor</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <section class="section">
+    <h1>Shop</h1>
+
+    <div class="shop-tools">
+      <input type="text" id="search" placeholder="Search products...">
+      <select id="categoryFilter">
+        <option value="">All categories</option>
+      </select>
+      <select id="sortProducts" aria-label="Sort products">
+        <option value="newest">Newest first</option>
+        <option value="price-low">Price: low to high</option>
+        <option value="price-high">Price: high to low</option>
+        <option value="name">Name: A to Z</option>
+      </select>
+    </div>
+
+    <p id="status"></p>
+    <div class="grid" id="products"></div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  var allProducts = [];
+
+  async function loadProducts() {
+    var status = document.getElementById('status');
+    status.textContent = 'Loading products...';
+
+    var r = await db.from('products').select('*')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false });
+
+    if (r.error) {
+      status.textContent = 'Error: ' + r.error.message;
+      return;
+    }
+    allProducts = r.data;
+    status.textContent = '';
+        fillCategories();
+    var params = new URLSearchParams(location.search);
+    if (params.get('q')) document.getElementById('search').value = params.get('q');
+    if (params.get('cat')) document.getElementById('categoryFilter').value = params.get('cat');
+    render();
+  }
+
+  function fillCategories() {
+    var select = document.getElementById('categoryFilter');
+    var seen = {};
+    allProducts.forEach(function (p) {
+      if (p.category && !seen[p.category]) {
+        seen[p.category] = true;
+        var o = document.createElement('option');
+        o.value = p.category;
+        o.textContent = p.category;
+        select.appendChild(o);
+      }
+    });
+  }
+
+  function render() {
+    var q = document.getElementById('search').value.trim().toLowerCase();
+    var cat = document.getElementById('categoryFilter').value;
+    var sort = document.getElementById('sortProducts').value;
+    var box = document.getElementById('products');
+    box.innerHTML = '';
+
+    var shown = allProducts.filter(function (p) {
+      var matchText = !q || (p.name || '').toLowerCase().includes(q);
+      var matchCat = !cat || p.category === cat;
+      return matchText && matchCat;
+    });
+
+    shown.sort(function (a, b) {
+      if (sort === 'price-low') return Number(a.price) - Number(b.price);
+      if (sort === 'price-high') return Number(b.price) - Number(a.price);
+      if (sort === 'name') return (a.name || '').localeCompare(b.name || '');
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+
+    if (!shown.length) {
+      document.getElementById('status').textContent = 'No products found. Try another search or category.';
+      return;
+    }
+    document.getElementById('status').textContent = 'Showing ' + shown.length + ' product' + (shown.length === 1 ? '' : 's');
+
+    shown.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'card product-card';
+
+      var img = document.createElement('div');
+      img.className = 'img';
+      if (p.image_url && /^https?:\/\//i.test(p.image_url)) {
+        var pic = document.createElement('img');
+        pic.src = p.image_url;
+        pic.alt = p.name;
+        pic.loading = 'lazy';
+        img.appendChild(pic);
+      } else {
+        img.classList.add('img-empty');
+        img.textContent = 'ZARA';
+      }
+      card.appendChild(img);
+
+      if (p.category) {
+        var category = document.createElement('span');
+        category.className = 'category-tag';
+        category.textContent = p.category;
+        card.appendChild(category);
+      }
+
+      var name = document.createElement('h3');
+      name.textContent = p.name;
+      card.appendChild(name);
+
+      if (p.store_name) {
+        var store = document.createElement('small');
+        store.textContent = 'by ' + p.store_name;
+        card.appendChild(store);
+      }
+
+      var price = document.createElement('p');
+      price.className = 'price';
+      price.textContent = 'GH₵ ' + Number(p.price).toFixed(2);
+      card.appendChild(price);
+
+      var view = document.createElement('a');
+      view.href = 'product.html?id=' + encodeURIComponent(p.id);
+      view.className = 'btn btn-navy view-btn';
+      view.textContent = 'View';
+      card.appendChild(view);
+
+      box.appendChild(card);
+    });
+  }
+
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('categoryFilter').addEventListener('change', render);
+  document.getElementById('sortProducts').addEventListener('change', render);
+
+  loadProducts();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Dashboard | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="#" id="logoutLink">Log out</a>
+    </nav>
+  </header>
+
+  <section class="form-page">
+    <h1>Vendor Dashboard</h1>
+    <p id="welcome" role="status" aria-live="polite">Loading...</p>
+    <p class="vendor-note">Approved vendors can manage their catalog and orders from this dashboard.</p>
+
+    <div id="dash" style="display:none;">
+      <div class="form-box">
+        <h2 style="margin-bottom:8px;">Add a product</h2>
+        <label for="pName">Product name</label>
+        <input type="text" id="pName" maxlength="120" required>
+        <label>Price (GH₵)</label>
+        <input type="number" id="pPrice" min="0.01" step="0.01" required>
+        <label for="pCategory">Category</label>
+        <select id="pCategory" required>
+          <option>Fashion</option>
+          <option>Electronics</option>
+          <option>Food</option>
+          <option>Beauty</option>
+          <option>Books and learning materials</option>
+          <option>Other</option>
+        </select>
+        <label for="pDesc">Description</label>
+        <textarea id="pDesc" rows="3" maxlength="1000"></textarea>
+        <label for="pFile">Product photo</label>
+        <input type="file" id="pFile" accept="image/*">
+        <img id="preview" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-top:10px;">
+        <button type="button" class="btn btn-navy" id="addProductBtn">Add product</button>
+        <p id="message" role="status" aria-live="polite"></p>
+      </div>
+
+      <h2 style="margin:32px 0 16px;">Your products</h2>
+      <div id="myProducts"></div>
+      <h2 style="margin:32px 0 16px;">Orders for your products</h2>
+      <p id="ordersMessage" class="vendor-note">Loading orders...</p>
+      <div id="vendorOrders"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var userId = null;
+
+  function say(text, color) {
+    var m = document.getElementById('message');
+    m.textContent = text;
+    m.style.color = color;
+  }
+
+  // Shrink a photo to max 1000px wide and convert to JPEG
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Could not read the photo.')); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('That file is not a valid picture.')); };
+        img.onload = function () {
+          var max = 1000;
+          var scale = Math.min(1, max / img.width);
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (blob) resolve(blob); else reject(new Error('Could not process the photo.'));
+          }, 'image/jpeg', 0.8);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function init() {
+    var s = await db.auth.getSession();
+    if (!s.data.session) { location.href = 'login.html?vendor=1'; return; }
+    userId = s.data.session.user.id;
+
+    var ok = await db.rpc('is_approved_vendor');
+    var welcome = document.getElementById('welcome');
+    if (ok.error || ok.data !== true) {
+      welcome.textContent = 'Your account is not approved yet. Make sure you signed up with the same email you applied with, and wait for approval.';
+      return;
+    }
+    var store = await db.rpc('my_store_name');
+    welcome.textContent = 'Welcome, ' + (store.data || 'vendor') + '!';
+    document.getElementById('dash').style.display = 'block';
+    loadMine();
+    loadVendorOrders();
+  }
+
+  async function loadMine() {
+    var box = document.getElementById('myProducts');
+    box.innerHTML = '';
+    var r = await db.from('products').select('*')
+      .eq('vendor_id', userId).order('created_at', { ascending: false });
+    if (r.error) { box.textContent = 'Error: ' + r.error.message; return; }
+    if (!r.data.length) { box.textContent = 'No products yet.'; return; }
+
+    r.data.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'app-card';
+      if (p.image_url && /^https?:\/\//i.test(p.image_url)) {
+        var pic = document.createElement('img');
+        pic.src = p.image_url;
+        pic.alt = p.name;
+        pic.loading = 'lazy';
+        pic.decoding = 'async';
+        pic.style.cssText = 'width:100%;max-height:160px;object-fit:cover;border-radius:8px;margin-bottom:8px;';
+        card.appendChild(pic);
+      }
+      var h = document.createElement('h3');
+      h.textContent = p.name + ' - GH₵ ' + Number(p.price).toFixed(2);
+      card.appendChild(h);
+      var c = document.createElement('p');
+      c.textContent = p.category || '';
+      card.appendChild(c);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn-reject';
+      del.textContent = 'Delete';
+      del.onclick = function () { removeProduct(p.id); };
+      card.appendChild(del);
+      box.appendChild(card);
+    });
+  }
+
+  async function removeProduct(id) {
+    if (!confirm('Delete this product?')) return;
+    var r = await db.from('products').delete().eq('id', id);
+    if (r.error) { alert('Error: ' + r.error.message); return; }
+    loadMine();
+  }
+
+  function formatOrderItems(items) {
+    return (Array.isArray(items) ? items : []).map(function (item) {
+      return (item.name || 'Product') + ' × ' + Number(item.qty || 1);
+    }).join(', ') || 'Product details unavailable';
+  }
+
+  async function loadVendorOrders() {
+    var box = document.getElementById('vendorOrders');
+    var note = document.getElementById('ordersMessage');
+    box.innerHTML = '';
+    var result = await db.rpc('vendor_orders');
+    if (result.error) { note.textContent = 'Could not load orders: ' + result.error.message; return; }
+    var orders = result.data || [];
+    note.textContent = orders.length ? 'Orders containing one or more of your products.' : 'No orders for your products yet.';
+    orders.forEach(function (order) {
+      var card = document.createElement('div');
+      card.className = 'app-card vendor-order-card';
+      var heading = document.createElement('h3');
+      heading.textContent = 'Order ' + order.id.slice(0, 8).toUpperCase();
+      card.appendChild(heading);
+      var details = document.createElement('p');
+      details.textContent = 'Placed ' + new Date(order.created_at).toLocaleString() + ' • ' + order.customer_name + ' • ' + order.phone;
+      card.appendChild(details);
+      var address = document.createElement('p');
+      address.textContent = 'Delivery: ' + order.delivery_address;
+      card.appendChild(address);
+      var items = document.createElement('p');
+      items.textContent = 'Items: ' + formatOrderItems(order.items);
+      card.appendChild(items);
+      var controls = document.createElement('div');
+      controls.className = 'vendor-order-controls';
+      var status = document.createElement('strong');
+      status.textContent = 'Status: ' + order.status;
+      controls.appendChild(status);
+      if (['paid', 'processing', 'shipped'].includes(order.status)) {
+        var select = document.createElement('select');
+        select.setAttribute('aria-label', 'Update order status');
+        ['processing', 'shipped', 'delivered', 'cancelled'].forEach(function (value) {
+          var option = document.createElement('option');
+          option.value = value; option.textContent = value.charAt(0).toUpperCase() + value.slice(1);
+          if (value === order.status) option.selected = true;
+          select.appendChild(option);
+        });
+        var update = document.createElement('button');
+        update.type = 'button'; update.className = 'btn btn-navy vendor-order-update'; update.textContent = 'Update';
+        update.onclick = async function () {
+          update.disabled = true;
+          var changed = await db.rpc('vendor_update_order', { order_uuid: order.id, next_status: select.value });
+          if (changed.error) { alert('Could not update order: ' + changed.error.message); update.disabled = false; return; }
+          loadVendorOrders();
+        };
+        controls.appendChild(select); controls.appendChild(update);
+      }
+      card.appendChild(controls);
+      box.appendChild(card);
+    });
+  }
+
+  document.getElementById('pFile').addEventListener('change', function () {
+    var f = this.files[0];
+    var prev = document.getElementById('preview');
+    if (!f) { prev.style.display = 'none'; return; }
+    prev.src = URL.createObjectURL(f);
+    prev.style.display = 'block';
+  });
+
+  document.getElementById('addProductBtn').addEventListener('click', async function () {
+    var btn = this;
+    var name = document.getElementById('pName').value.trim();
+    var price = parseFloat(document.getElementById('pPrice').value);
+    var file = document.getElementById('pFile').files[0];
+
+    if (!name || isNaN(price) || price <= 0) {
+      say('Enter a product name and a valid price.', 'red');
+      return;
+    }
+    if (file && !/^image\//.test(file.type)) {
+      say('Please choose a picture file.', 'red');
+      return;
+    }
+    if (file && file.size > 5 * 1024 * 1024) {
+      say('Please choose an image smaller than 5 MB.', 'red');
+      return;
+    }
+
+    btn.disabled = true;
+    var imageUrl = null;
+
+    try {
+      if (file) {
+        say('Uploading photo...', 'navy');
+        var blob = await shrink(file);
+        var path = userId + '/' + Date.now() + '.jpg';
+        var up = await db.storage.from('product-images')
+          .upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw new Error(up.error.message);
+        imageUrl = db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      }
+
+      say('Saving product...', 'navy');
+      var r = await db.from('products').insert({
+        name: name,
+        price: price,
+        category: document.getElementById('pCategory').value,
+        description: document.getElementById('pDesc').value.trim(),
+        image_url: imageUrl
+      });
+      if (r.error) throw new Error(r.error.message);
+
+      say('Product added! It is now live in the shop.', 'green');
+      document.getElementById('pName').value = '';
+      document.getElementById('pPrice').value = '';
+      document.getElementById('pDesc').value = '';
+      document.getElementById('pFile').value = '';
+      document.getElementById('preview').style.display = 'none';
+      loadMine();
+    } catch (err) {
+      say('Error: ' + err.message, 'red');
+    }
+    btn.disabled = false;
+  });
+
+  document.getElementById('logoutLink').addEventListener('click', async function (e) {
+    e.preventDefault();
+    await db.auth.signOut();
+    location.href = 'login.html';
+  });
+
+  init();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

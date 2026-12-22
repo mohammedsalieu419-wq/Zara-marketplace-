@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Become a Vendor | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="vendor-apply.html">Become a Vendor</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <section class="form-page">
+    <h1>Sell on ZARA</h1>
+    <p>Fill in the form below. We review every application and will contact you once you're approved.</p>
+
+    <div class="form-box" id="applicationForm">
+      <label for="fullName">Full name</label>
+      <input type="text" id="fullName" placeholder="Your full name" autocomplete="name" required>
+
+      <label for="storeName">Store name</label>
+      <input type="text" id="storeName" placeholder="e.g. Ama's Fashion" autocomplete="organization" required>
+
+      <label for="phone">Phone / MoMo number</label>
+      <input type="tel" id="phone" placeholder="024 000 0000" autocomplete="tel" required>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+
+      <label for="category">What will you sell?</label>
+      <select id="category" required>
+        <option>Fashion</option>
+        <option>Electronics</option>
+        <option>Food</option>
+        <option>Beauty</option>
+        <option>Books and learning materials</option>
+        <option>Other</option>
+      </select>
+
+      <label for="about">Tell us about your business</label>
+      <textarea id="about" rows="4" placeholder="A short description" maxlength="500"></textarea>
+
+      <label class="check">
+        <input type="checkbox" id="agree"> I agree to ZARA's vendor terms and commission
+      </label>
+
+      <button type="button" class="btn btn-navy" id="submitApplicationBtn" onclick="submitApplication()">Submit Application</button>
+      <p id="message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function submitApplication() {
+  var msg = document.getElementById('message');
+  var btn = document.getElementById('submitApplicationBtn');
+  var fullName = document.getElementById('fullName').value.trim();
+  var storeName = document.getElementById('storeName').value.trim();
+  var phone = document.getElementById('phone').value.trim();
+  var email = document.getElementById('email').value.trim();
+  var category = document.getElementById('category').value;
+  var about = document.getElementById('about').value.trim();
+  var agree = document.getElementById('agree').checked;
+
+  if (!fullName || !storeName || !phone || !email || !category) {
+    msg.textContent = 'Please fill in all required fields.';
+    msg.style.color = 'red';
+    return;
+  }
+  if (!agree) {
+    msg.textContent = 'Please agree to the vendor terms.';
+    msg.style.color = 'red';
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = 'Submitting...';
+  msg.style.color = 'navy';
+
+  var result = await db.from('vendor_applications').insert({
+    full_name: fullName,
+    store_name: storeName,
+    phone: phone,
+    email: email,
+    category: category,
+    about: about
+  });
+
+  btn.disabled = false;
+
+  if (result.error) {
+    msg.textContent = 'Error: ' + result.error.message;
+    msg.style.color = 'red';
+  } else {
+    msg.textContent = 'Thank you! Your application has been received. We will contact you once it is reviewed.';
+    msg.style.color = 'green';
+    document.getElementById('applicationForm').querySelectorAll('input, textarea').forEach(function (field) { field.value = ''; });
+    document.getElementById('agree').checked = false;
+  }
+}
+</script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

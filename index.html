@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZARA | Shop and Sell Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preload" as="image" href="images/optimized/banner1.jpg" fetchpriority="high">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/upgrade.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <div class="topbar">Welcome to ZARA, the marketplace to shop and sell. <a href="vendor-apply.html">Become a vendor today</a></div>
+
+  <header class="header">
+    <div class="wrap">
+      <a href="index.html" class="logo">ZARA</a>
+      <form class="search" id="searchForm">
+        <input type="text" id="q" placeholder="Search products, brands and categories">
+        <button type="submit">Search</button>
+      </form>
+      <div class="actions">
+        <a href="login.html">Login</a>
+        <a href="cart.html">Cart<span class="cart-badge" id="cartCount">0</span></a>
+        <a href="vendor-apply.html" class="sell-btn">Sell on ZARA</a>
+      </div>
+    </div>
+    <nav class="catnav">
+      <div class="wrap">
+        <a href="shop.html">All Products</a>
+        <a href="shop.html?cat=Fashion">Fashion</a>
+        <a href="shop.html?cat=Electronics">Electronics</a>
+        <a href="shop.html?cat=Food">Food</a>
+        <a href="shop.html?cat=Beauty">Beauty</a>
+        <a href="shop.html?cat=Books and learning materials">Books</a>
+        <a href="shop.html?cat=Other">Other</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+
+    <section class="top-grid">
+      <!-- Category shortcuts are shown in the navigation bar above. -->
+      <!--
+        <a href="shop.html?cat=Fashion">👗 Fashion</a>
+        <a href="shop.html?cat=Electronics">📱 Electronics</a>
+        <a href="shop.html?cat=Food">🍲 Food</a>
+        <a href="shop.html?cat=Beauty">💄 Beauty</a>
+        <a href="shop.html?cat=Books and learning materials">📚 Books and learning</a>
+        <a href="shop.html?cat=Other">🛍️ Other</a>
+        <a href="vendor-apply.html">🏪 Sell on ZARA</a>
+      </aside>
+      -->
+
+      <div class="slider" id="slider">
+        <div class="slide s1 active">
+          <h1>Shop what you love.</h1>
+          <p>Discover products from trusted vendors, all in one place.</p>
+          <a href="shop.html" class="btn">Shop Now</a>
+        </div>
+        <div class="slide s2">
+          <h1>Sell what you make.</h1>
+          <p>Open your own store on ZARA and reach more customers.</p>
+          <a href="vendor-apply.html" class="btn">Apply to Sell</a>
+        </div>
+        <div class="slide s3">
+          <h1>New products, every day.</h1>
+          <p>Fresh arrivals from our vendors, added all the time.</p>
+          <a href="shop.html" class="btn">See What's New</a>
+        </div>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <!--
+      <div class="promo">
+        <div>
+          <b>Start selling</b>
+          <small>Apply, get approved, and list your products.</small>
+          <a href="vendor-apply.html">Apply now</a>
+        </div>
+        <div>
+          <b>Already a vendor?</b>
+          <small>Log in to add and manage your products.</small>
+          <a href="login.html">Vendor login</a>
+        </div>
+      </div>
+      -->
+    </section>
+
+    <section class="trust">
+      <div><span>✅</span><p><b>Approved vendors</b><br>Every seller is reviewed</p></div>
+      <div><span>🛒</span><p><b>Easy shopping</b><br>Search, add to cart, done</p></div>
+      <div><span>🏪</span><p><b>Sell with us</b><br>Open your store in minutes</p></div>
+      <div><span>📱</span><p><b>Mobile friendly</b><br>Shop on any phone</p></div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>Shop by Category</h2><a href="shop.html">See all</a></div>
+      <div class="block-body">
+        <div class="cats">
+          <a class="cat" href="shop.html?cat=Fashion">
+            <img class="cat-img" src="images/optimized/fashion.jpg" alt="Fashion clothing and accessories" loading="lazy" decoding="async"><b>Fashion</b>
+          </a>
+          <a class="cat" href="shop.html?cat=Electronics">
+            <img class="cat-img" src="images/optimized/electronics.jpg" alt="Laptop, phone and other electronics" loading="lazy" decoding="async"><b>Electronics</b>
+          </a>
+          <a class="cat" href="shop.html?cat=Food">
+            <img class="cat-img" src="images/optimized/food.jpg" alt="Fresh food and groceries" loading="lazy" decoding="async"><b>Food</b>
+          </a>
+          <a class="cat" href="shop.html?cat=Beauty">
+            <img class="cat-img" src="images/optimized/beauty.jpg" alt="Beauty and skincare products" loading="lazy" decoding="async"><b>Beauty</b>
+          </a>
+          <a class="cat" href="shop.html?cat=Books and learning materials">
+            <img class="cat-img" src="images/optimized/books.jpg" alt="Books and learning materials" loading="lazy" decoding="async"><b>Books</b>
+          </a>
+          <a class="cat" href="shop.html?cat=Other">
+            <img class="cat-img" src="images/optimized/banner1.jpg" alt="Shopping bags and miscellaneous products" loading="lazy" decoding="async"><b>Other</b>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>New Arrivals</h2><a href="shop.html">See all</a></div>
+      <div class="block-body">
+        <p class="note" id="status">Loading products...</p>
+        <div class="pgrid" id="products"></div>
+      </div>
+    </section>
+
+    <section class="sellband">
+      <div>
+        <h2>Own a business? Sell on ZARA.</h2>
+        <p>Apply to become a vendor, get approved, and start listing your products for customers to find.</p>
+      </div>
+      <a href="vendor-apply.html" class="btn">Become a Vendor</a>
+    </section>
+
+    <section class="block">
+      <div class="block-head"><h2>How Selling Works</h2></div>
+      <div class="block-body">
+        <div class="steps">
+          <div class="step"><span>1</span><h3>Apply</h3><p class="note">Fill in the short vendor form.</p></div>
+          <div class="step"><span>2</span><h3>Get approved</h3><p class="note">We review every application.</p></div>
+          <div class="step"><span>3</span><h3>List products</h3><p class="note">Add your products from your dashboard.</p></div>
+          <div class="step"><span>4</span><h3>Sell</h3><p class="note">Customers find and buy from you.</p></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="fgrid">
+        <div><h4>ZARA</h4><p style="font-size:14px;opacity:.85;line-height:1.5;">Your marketplace to shop quality products and sell your own.</p></div>
+        <div><h4>Shop</h4><a href="shop.html">All products</a><a href="cart.html">Cart</a></div>
+        <div><h4>Sell</h4><a href="vendor-apply.html">Become a vendor</a><a href="login.html">Vendor login</a></div>
+        <div><h4>Account</h4><a href="login.html">Login</a></div>
+      </div>
+      <p class="copy">&copy; 2026 ZARA. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Cart count
+  try {
+    var cart = JSON.parse(localStorage.getItem('zaraCart')) || [];
+    var n = 0;
+    cart.forEach(function (i) { n += i.qty; });
+    document.getElementById('cartCount').textContent = n;
+  } catch (e) {}
+
+  // Search goes to the shop page
+  document.getElementById('searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = document.getElementById('q').value.trim();
+    location.href = 'shop.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+  });
+
+  // Banner slider
+  var slides = document.querySelectorAll('.slide');
+  var dotsBox = document.getElementById('dots');
+  var current = 0;
+  var slideImages = ['images/optimized/banner1.jpg', 'images/optimized/banner2.jpg', 'images/optimized/banner3.jpg'];
+  function prepareSlide(index) {
+    if (index === 0 || slides[index].dataset.loaded) return;
+    var overlay = index === 1
+      ? 'linear-gradient(90deg, rgba(18,50,73,.48) 0%, rgba(68,119,148,.16) 55%, rgba(68,119,148,.04) 100%)'
+      : 'linear-gradient(90deg, rgba(18,50,73,.52) 0%, rgba(18,50,73,.18) 55%, rgba(18,50,73,.04) 100%)';
+    slides[index].style.backgroundImage = overlay + ", url('" + slideImages[index] + "')";
+    slides[index].dataset.loaded = 'true';
+  }
+  slides.forEach(function (s, i) {
+    var d = document.createElement('span');
+    if (i === 0) d.className = 'active';
+    d.addEventListener('click', function () { show(i); });
+    dotsBox.appendChild(d);
+  });
+  function show(i) {
+    prepareSlide(i);
+    slides[current].classList.remove('active');
+    dotsBox.children[current].classList.remove('active');
+    current = i;
+    slides[current].classList.add('active');
+    dotsBox.children[current].classList.add('active');
+  }
+  setInterval(function () { show((current + 1) % slides.length); }, 5000);
+
+  // Products
+  async function loadProducts() {
+    var status = document.getElementById('status');
+    var box = document.getElementById('products');
+    var r = await db.from('products').select('*')
+      .eq('status', 'active').order('created_at', { ascending: false }).limit(12);
+    if (r.error) { status.textContent = 'Could not load products right now.'; return; }
+    if (!r.data.length) { status.textContent = 'No products yet. Check back soon!'; return; }
+    status.style.display = 'none';
+
+    r.data.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'pcard';
+
+      var img = document.createElement('div');
+      img.className = 'pimg';
+      if (p.image_url && /^https?:\/\//i.test(p.image_url)) {
+        var pic = document.createElement('img');
+        pic.src = p.image_url;
+        pic.alt = p.name;
+        pic.loading = 'lazy';
+        pic.decoding = 'async';
+        img.appendChild(pic);
+      }
+      card.appendChild(img);
+
+      var info = document.createElement('div');
+      info.className = 'pinfo';
+      var h = document.createElement('h3');
+      h.textContent = p.name;
+      info.appendChild(h);
+      if (p.store_name) {
+        var s = document.createElement('small');
+        s.textContent = 'by ' + p.store_name;
+        info.appendChild(s);
+      }
+      var pr = document.createElement('p');
+      pr.className = 'price';
+      pr.textContent = 'GH₵ ' + Number(p.price).toFixed(2);
+      info.appendChild(pr);
+      var a = document.createElement('a');
+      a.className = 'view';
+      a.href = 'product.html?id=' + encodeURIComponent(p.id);
+      a.textContent = 'View';
+      info.appendChild(a);
+      card.appendChild(info);
+
+      box.appendChild(card);
+    });
+  }
+  loadProducts();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="vendor-apply.html">Become a Vendor</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <section class="form-page">
+    <h1>Welcome to ZARA</h1>
+    <p>Sign in to manage your account. Approved vendors can access their seller dashboard here too.</p>
+
+    <div class="form-box">
+      <label for="email">Email address</label>
+      <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="At least 6 characters" autocomplete="current-password" required>
+      <label for="confirmPassword">Confirm password for sign up</label>
+      <input type="password" id="confirmPassword" placeholder="Repeat your password" autocomplete="new-password">
+
+      <button type="button" class="btn btn-navy" id="loginBtn">Log in</button>
+      <button type="button" class="btn btn-outline-navy" id="signupBtn">Sign up</button>
+      <p id="message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  function say(text, color) {
+    var m = document.getElementById('message');
+    m.textContent = text;
+    m.style.color = color;
+  }
+
+  function creds() {
+    return {
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value
+    };
+  }
+
+  function nextPage() {
+    var requested = new URLSearchParams(location.search).get('next');
+    if (requested && /^(shop|cart|checkout|index)\.html$/.test(requested)) return requested;
+    return new URLSearchParams(location.search).get('vendor') === '1' ? 'vendor-dashboard.html' : 'index.html';
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', async function () {
+    var c = creds();
+    if (!c.email || !c.password) { say('Enter your email and password.', 'red'); return; }
+    say('Logging in...', 'navy');
+    var r = await db.auth.signInWithPassword(c);
+    if (r.error) { say('Error: ' + r.error.message, 'red'); return; }
+    location.href = nextPage();
+  });
+
+  document.getElementById('signupBtn').addEventListener('click', async function () {
+    var c = creds();
+    if (!c.email || c.password.length < 6) {
+      say('Enter your email and a password of at least 6 characters.', 'red');
+      return;
+    }
+    if (c.password !== document.getElementById('confirmPassword').value) {
+      say('Passwords do not match.', 'red');
+      return;
+    }
+    say('Creating account...', 'navy');
+    var r = await db.auth.signUp(c);
+    if (r.error) { say('Error: ' + r.error.message, 'red'); return; }
+    if (r.data.session) {
+      location.href = nextPage();
+    } else {
+      say('Account created. Check your email to confirm it, then log in.', 'green');
+    }
+  });
+
+  db.auth.getSession().then(function (s) {
+    if (s.data.session) location.href = nextPage();
+  });
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

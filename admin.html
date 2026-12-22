@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav><a href="index.html">Home</a></nav>
+  </header>
+
+  <section class="form-page">
+    <h1>Admin</h1>
+
+    <div id="loginBox" class="form-box">
+      <label for="adminEmail">Email</label>
+      <input type="email" id="adminEmail" autocomplete="email">
+      <label for="adminPassword">Password</label>
+      <input type="password" id="adminPassword" autocomplete="current-password">
+      <button type="button" class="btn btn-navy" onclick="login()">Log in</button>
+      <p id="loginMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div id="panel" style="display:none;">
+      <div class="admin-toolbar">
+        <button type="button" class="btn btn-navy admin-action" onclick="logout()">Log out</button>
+        <button type="button" class="btn btn-outline-navy admin-action" onclick="loadApps()">Refresh</button>
+      </div>
+      <div class="admin-stats" aria-label="Application summary">
+        <div><strong id="totalCount">0</strong><span>Total</span></div>
+        <div><strong id="pendingCount">0</strong><span>Pending</span></div>
+        <div><strong id="approvedCount">0</strong><span>Approved</span></div>
+        <div><strong id="rejectedCount">0</strong><span>Rejected</span></div>
+      </div>
+      <h2 style="margin:24px 0 12px;">Vendor applications</h2>
+      <div class="admin-filters">
+        <input type="search" id="applicationSearch" placeholder="Search store, name, or email..." aria-label="Search applications">
+        <select id="applicationStatus" aria-label="Filter applications by status">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var applications = [];
+
+  async function login() {
+    var email = document.getElementById('adminEmail').value.trim();
+    var password = document.getElementById('adminPassword').value;
+    var msg = document.getElementById('loginMsg');
+    var r = await db.auth.signInWithPassword({ email: email, password: password });
+    if (r.error) {
+      msg.textContent = 'Error: ' + r.error.message;
+      msg.style.color = 'red';
+      return;
+    }
+    showPanel();
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    location.reload();
+  }
+
+  async function showPanel() {
+    var s = await db.auth.getSession();
+    if (!s.data.session) return;
+    var access = await db.rpc('is_admin');
+    if (access.error || access.data !== true) {
+      document.getElementById('loginMsg').textContent = 'This account is not authorized for the admin dashboard.';
+      document.getElementById('loginMsg').style.color = 'red';
+      await db.auth.signOut();
+      return;
+    }
+    document.getElementById('loginBox').style.display = 'none';
+    document.getElementById('panel').style.display = 'block';
+    loadApps();
+  }
+
+  async function loadApps() {
+    var list = document.getElementById('list');
+    list.textContent = 'Loading applications...';
+    var r = await db.from('vendor_applications')
+      .select('*').order('created_at', { ascending: false });
+
+    if (r.error) { list.textContent = 'Error: ' + r.error.message; return; }
+    applications = r.data || [];
+    updateStats();
+    renderApps();
+  }
+
+  function updateStats() {
+    var count = function (status) { return applications.filter(function (a) { return a.status === status; }).length; };
+    document.getElementById('totalCount').textContent = applications.length;
+    document.getElementById('pendingCount').textContent = count('pending');
+    document.getElementById('approvedCount').textContent = count('approved');
+    document.getElementById('rejectedCount').textContent = count('rejected');
+  }
+
+  function renderApps() {
+    var list = document.getElementById('list');
+    var query = document.getElementById('applicationSearch').value.trim().toLowerCase();
+    var status = document.getElementById('applicationStatus').value;
+    var shown = applications.filter(function (a) {
+      var haystack = [a.store_name, a.full_name, a.email, a.category].join(' ').toLowerCase();
+      return (!query || haystack.includes(query)) && (!status || a.status === status);
+    });
+    list.innerHTML = '';
+    if (!shown.length) { list.textContent = applications.length ? 'No matching applications.' : 'No applications yet.'; return; }
+
+    shown.forEach(function (a) {
+      var card = document.createElement('div');
+      card.className = 'app-card';
+
+      var lines = [
+        a.store_name + ' (' + a.category + ')',
+        'Name: ' + a.full_name,
+        'Phone: ' + a.phone,
+        'Email: ' + a.email,
+        'About: ' + (a.about || '-'),
+        'Status: ' + a.status
+      ];
+      lines.forEach(function (t, i) {
+        var el = document.createElement(i === 0 ? 'h3' : 'p');
+        el.textContent = t;
+        card.appendChild(el);
+      });
+
+      if (a.status === 'pending') {
+        var ok = document.createElement('button');
+        ok.textContent = 'Approve';
+        ok.className = 'btn-approve';
+        ok.onclick = function () { setStatus(a.id, 'approved'); };
+
+        var no = document.createElement('button');
+        no.textContent = 'Reject';
+        no.className = 'btn-reject';
+        no.onclick = function () { setStatus(a.id, 'rejected'); };
+
+        card.appendChild(ok);
+        card.appendChild(no);
+      }
+      list.appendChild(card);
+    });
+  }
+
+  async function setStatus(id, status) {
+    var r = await db.from('vendor_applications').update({ status: status }).eq('id', id);
+    if (r.error) { alert('Error: ' + r.error.message); return; }
+    loadApps();
+  }
+
+  document.getElementById('applicationSearch').addEventListener('input', renderApps);
+  document.getElementById('applicationStatus').addEventListener('change', renderApps);
+  showPanel();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

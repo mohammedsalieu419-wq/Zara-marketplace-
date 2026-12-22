@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="vendor-apply.html">Become a Vendor</a>
+      <a href="cart.html">Cart (<span id="cartCount">0</span>)</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <section class="product-page">
+    <p id="status">Loading...</p>
+    <div id="detail" style="display:none;">
+      <div class="detail-img" id="detailImg"></div>
+      <div class="detail-info">
+        <h1 id="pName"></h1>
+        <small id="pStore"></small>
+        <p class="price" id="pPrice"></p>
+        <p id="pDesc"></p>
+        <button type="button" class="btn btn-navy" id="addBtn">Add to Cart</button>
+        <p id="addMsg"></p>
+        <a href="shop.html">&larr; Back to shop</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2026 ZARA. All rights reserved.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  var product = null;
+
+  function getCart() {
+    try { return JSON.parse(localStorage.getItem('zaraCart')) || []; }
+    catch (e) { return []; }
+  }
+  function saveCart(cart) {
+    try { localStorage.setItem('zaraCart', JSON.stringify(cart)); } catch (e) {}
+  }
+  function updateCount() {
+    var total = 0;
+    getCart().forEach(function (i) { total += i.qty; });
+    document.getElementById('cartCount').textContent = total;
+  }
+
+  async function loadProduct() {
+    var id = new URLSearchParams(location.search).get('id');
+    var status = document.getElementById('status');
+    if (!id) { status.textContent = 'Product not found.'; return; }
+
+    var r = await db.from('products').select('*').eq('id', id).eq('status', 'active').single();
+    if (r.error || !r.data) { status.textContent = 'Product not found.'; return; }
+
+    product = r.data;
+    status.style.display = 'none';
+    document.getElementById('detail').style.display = 'grid';
+    document.title = product.name + ' | ZARA';
+    document.getElementById('pName').textContent = product.name;
+    document.getElementById('pStore').textContent = product.store_name ? 'by ' + product.store_name : '';
+    document.getElementById('pPrice').textContent = 'GH₵ ' + Number(product.price).toFixed(2);
+    document.getElementById('pDesc').textContent = product.description || '';
+
+    if (product.image_url && /^https?:\/\//i.test(product.image_url)) {
+      var pic = document.createElement('img');
+      pic.src = product.image_url;
+      pic.alt = product.name;
+      pic.loading = 'eager';
+      document.getElementById('detailImg').appendChild(pic);
+    } else {
+      document.getElementById('detailImg').classList.add('img-empty');
+      document.getElementById('detailImg').textContent = 'ZARA';
+    }
+  }
+
+  document.getElementById('addBtn').addEventListener('click', function () {
+    if (!product) return;
+    var cart = getCart();
+    var found = cart.find(function (i) { return i.id === product.id; });
+    if (found) { found.qty += 1; }
+    else {
+      cart.push({ id: product.id, name: product.name, price: Number(product.price),
+        store: product.store_name || '', image: product.image_url || '', qty: 1 });
+    }
+    saveCart(cart);
+    updateCount();
+    var m = document.getElementById('addMsg');
+    m.textContent = 'Added to cart!';
+    m.style.color = 'green';
+  });
+
+  updateCount();
+  loadProduct();
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

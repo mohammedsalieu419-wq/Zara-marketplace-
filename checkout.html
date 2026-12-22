@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout | ZARA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+  <header class="navbar">
+    <a href="index.html" class="logo">ZARA</a>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html">Vendor login</a>
+    </nav>
+  </header>
+
+  <main class="checkout-page">
+    <div class="checkout-card">
+      <h1>Checkout</h1>
+      <p class="checkout-intro">Enter your delivery details, then pay securely with Paystack.</p>
+
+      <form id="checkoutForm" class="checkout-form">
+        <label for="customerName">Full name</label>
+        <input id="customerName" required autocomplete="name" maxlength="120">
+
+        <label for="customerEmail">Email address</label>
+        <input id="customerEmail" type="email" required autocomplete="email" maxlength="160">
+
+        <label for="customerPhone">Phone number</label>
+        <input id="customerPhone" type="tel" required autocomplete="tel" placeholder="024 000 0000" inputmode="tel" maxlength="20">
+
+        <label for="deliveryAddress">Delivery address</label>
+        <textarea id="deliveryAddress" required rows="3" autocomplete="street-address" maxlength="500"></textarea>
+
+        <div class="checkout-summary">
+          <span>Order total</span>
+          <strong id="checkoutTotal">GH₵ 0.00</strong>
+        </div>
+        <button class="btn btn-navy" type="submit" id="payBtn">Pay with Paystack</button>
+        <p class="payment-note">Secure payment powered by Paystack</p>
+        <p id="checkoutMessage" role="status"></p>
+      </form>
+    </div>
+  </main>
+
+  <footer><p>&copy; 2026 ZARA. All rights reserved.</p></footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://js.paystack.co/v2/inline.js"></script>
+  <script>
+  var SUPABASE_URL = 'https://qnuimhahbhufldwggvjh.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_b1bNfCgpSrZE3jVKUfdWjA_0xCPig65';
+  // Use a Paystack public key here. Never put PAYSTACK_SECRET_KEY in this file.
+  var PAYSTACK_PUBLIC_KEY = 'pk_test_6ca85952bd5cb980c7b6ef54b741271e268f9cd4';
+  var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var cart = readCart();
+  var total = cart.reduce(function (sum, item) { return sum + Number(item.price) * Number(item.qty); }, 0);
+
+  function readCart() {
+    try { return JSON.parse(localStorage.getItem('zaraCart')) || []; }
+    catch (e) { return []; }
+  }
+  function money(value) { return 'GH₵ ' + Number(value).toFixed(2); }
+  function message(text, color) {
+    var el = document.getElementById('checkoutMessage');
+    el.textContent = text;
+    el.style.color = color || 'var(--navy)';
+  }
+  function reference() {
+    return 'ZARA-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
+  function orderId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      var v = c === 'x' ? r : (r & 3 | 8);
+      return v.toString(16);
+    });
+  }
+
+  document.getElementById('checkoutTotal').textContent = money(total);
+  if (!cart.length) {
+    document.getElementById('payBtn').disabled = true;
+    document.querySelectorAll('#checkoutForm input, #checkoutForm textarea').forEach(function (field) { field.disabled = true; });
+    message('Your cart is empty. Return to the shop to add a product.', 'var(--coral)');
+  }
+
+  db.auth.getUser().then(function (result) {
+    if (result.data && result.data.user && result.data.user.email) {
+      document.getElementById('customerEmail').value = result.data.user.email;
+    }
+  });
+
+  document.getElementById('checkoutForm').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!cart.length) return;
+    if (PAYSTACK_PUBLIC_KEY.indexOf('REPLACE_WITH') !== -1) {
+      message('Add your Paystack public key in checkout.html before accepting payments.', 'var(--coral)');
+      return;
+    }
+
+    var payBtn = document.getElementById('payBtn');
+    var customerEmail = document.getElementById('customerEmail').value.trim();
+    var orderReference = reference();
+    var newOrderId = orderId();
+    var sessionResult = await db.auth.getUser();
+    var customerId = sessionResult.data && sessionResult.data.user ? sessionResult.data.user.id : null;
+    var order = {
+      id: newOrderId,
+      customer_id: customerId,
+      customer_name: document.getElementById('customerName').value.trim(),
+      customer_email: customerEmail,
+      phone: document.getElementById('customerPhone').value.trim(),
+      delivery_address: document.getElementById('deliveryAddress').value.trim(),
+      amount: Number(total.toFixed(2)),
+      currency: 'GHS',
+      status: 'pending',
+      payment_reference: orderReference,
+      items: cart
+    };
+
+    payBtn.disabled = true;
+    payBtn.textContent = 'Preparing payment…';
+    message('Preparing secure payment…');
+    var created;
+    try {
+      // Do not request the inserted row back: RLS intentionally blocks public SELECT access.
+      created = await db.from('orders').insert(order);
+    } catch (error) {
+      created = { error: error };
+    }
+    if (created.error) {
+      console.error('Order creation failed:', created.error);
+      payBtn.disabled = false;
+      payBtn.textContent = 'Pay with Paystack';
+      message('Could not create the order: ' + (created.error.message || 'Check your Supabase setup.'), 'var(--coral)');
+      return;
+    }
+
+    try {
+      var handler = PaystackPop.setup({
+        key: PAYSTACK_PUBLIC_KEY,
+        email: customerEmail,
+        amount: Math.round(total * 100),
+        currency: 'GHS',
+        ref: orderReference,
+        callback: async function (response) {
+          payBtn.textContent = 'Verifying payment…';
+          message('Payment received. Verifying your order…');
+          try {
+            var result = await db.functions.invoke('verify-paystack-payment', {
+              body: { orderId: newOrderId, reference: response.reference }
+            });
+            var verification = result.data || {};
+            if (result.error) {
+              var gatewayMessage = result.error.message || 'Function request failed';
+              try {
+                var gatewayBody = await result.error.context.json();
+                gatewayMessage = gatewayBody.error || gatewayMessage;
+              } catch (ignored) {}
+              throw new Error(gatewayMessage);
+            }
+            if (!verification.success) {
+              throw new Error(verification.error || 'Verification failed');
+            }
+            localStorage.removeItem('zaraCart');
+            location.href = 'orders.html?reference=' + encodeURIComponent(response.reference);
+          } catch (error) {
+            payBtn.disabled = false;
+            payBtn.textContent = 'Pay with Paystack';
+            console.error('Payment verification failed:', error);
+            message('Payment received, but verification failed: ' + error.message + '. Save reference: ' + response.reference, 'var(--coral)');
+          }
+        },
+        onClose: function () {
+          payBtn.disabled = false;
+          payBtn.textContent = 'Pay with Paystack';
+          message('Payment window closed. Your cart is still saved.');
+        }
+      });
+      handler.openIframe();
+    } catch (error) {
+      payBtn.disabled = false;
+      payBtn.textContent = 'Pay with Paystack';
+      message('Unable to open Paystack. Check your public key and try again.', 'var(--coral)');
+    }
+  });
+  </script>
+  <script src="js/theme.js"></script>
+</body>
+</html>

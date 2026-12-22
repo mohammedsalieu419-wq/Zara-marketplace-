@@ -68,7 +68,14 @@
         fillCategories();
     var params = new URLSearchParams(location.search);
     if (params.get('q')) document.getElementById('search').value = params.get('q');
-    if (params.get('cat')) document.getElementById('categoryFilter').value = params.get('cat');
+    if (params.get('cat')) {
+      var requestedCategory = params.get('cat').trim().toLowerCase();
+      var categoryOption = Array.from(document.getElementById('categoryFilter').options)
+        .find(function (option) {
+          return option.value.trim().toLowerCase() === requestedCategory;
+        });
+      if (categoryOption) document.getElementById('categoryFilter').value = categoryOption.value;
+    }
     render();
   }
 
@@ -88,14 +95,14 @@
 
   function render() {
     var q = document.getElementById('search').value.trim().toLowerCase();
-    var cat = document.getElementById('categoryFilter').value;
+    var cat = document.getElementById('categoryFilter').value.trim().toLowerCase();
     var sort = document.getElementById('sortProducts').value;
     var box = document.getElementById('products');
     box.innerHTML = '';
 
     var shown = allProducts.filter(function (p) {
       var matchText = !q || (p.name || '').toLowerCase().includes(q);
-      var matchCat = !cat || p.category === cat;
+      var matchCat = !cat || (p.category || '').trim().toLowerCase() === cat;
       return matchText && matchCat;
     });
 

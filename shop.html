@@ -74,9 +74,15 @@
         .find(function (option) {
           return option.value.trim().toLowerCase() === requestedCategory;
         });
-      document.getElementById('categoryFilter').value = categoryOption
-        ? categoryOption.value
-        : '__missing_category__';
+      if (categoryOption) {
+        document.getElementById('categoryFilter').value = categoryOption.value;
+      } else {
+        var missingOption = document.createElement('option');
+        missingOption.value = requestedCategory;
+        missingOption.textContent = params.get('cat');
+        document.getElementById('categoryFilter').appendChild(missingOption);
+        document.getElementById('categoryFilter').value = missingOption.value;
+      }
     }
     render();
   }
